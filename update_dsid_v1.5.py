@@ -14,12 +14,12 @@ BACKUP_FOLDER = r"C:\Users\Ayite\msd_backups"
 # Put the new DSID between the quotes.
 NEW_DSID = ""
 
-# The DSID to replace. Can be blank if every file uses the same one.
-# "ALL" replaces every DSID in every file, so use it with care.
+# Optional. Blank replaces every DSID found, even if there are different ones.
+# Enter a DSID here to replace only that one. Run find_dsid first to see them.
 OLD_DSID = ""
 # ====================================
 
-VERSION = "1.4"
+VERSION = "1.5"
 
 import os
 import re
@@ -86,7 +86,7 @@ def update_file(path, backup, new, old):
         if is_json(info):
             def replace(match):
                 current = match.group(2).decode("utf-8", "replace")
-                if (old and old != "all" and current.lower() != old) or current == new:
+                if (old and current.lower() != old) or current == new:
                     return match.group(0)
                 changes.append((info.filename, current))
                 return match.group(1) + new.encode("ascii")
@@ -119,6 +119,8 @@ def main():
     print("update_dsid v" + VERSION)
     new = clean(NEW_DSID)
     old = clean(OLD_DSID).lower()
+    if old == "all":  # older versions used "ALL" for this
+        old = ""
 
     if not new:
         print("ERROR: enter a value for NEW_DSID at the top of this script.")
@@ -157,14 +159,10 @@ def main():
             used_by.setdefault(value, []).append(path)
 
     stop = None
-    others = [v for v in used_by if v != new.lower()]
     if not used_by:
         stop = "No DSIDs found. Nothing was changed."
-    elif old and old != "all" and old not in used_by:
+    elif old and old not in used_by:
         stop = "ERROR: OLD_DSID {} was not found. Nothing was changed.".format(old)
-    elif len(others) > 1 and not old:
-        stop = ('ERROR: found several different DSIDs. Nothing was changed.\n'
-                'Set OLD_DSID to the one to replace, or to "ALL".')
     if stop:
         print(stop)
         for value in sorted(used_by):

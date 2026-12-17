@@ -2,6 +2,9 @@
 
 The version is in the script file names, in the zip name, and printed when a script runs.
 
+## v1.5 - 2026-12-16
+- The update script no longer stops when it finds different DSIDs. Blank `OLD_DSID` replaces all of them; a value in `OLD_DSID` replaces only that one.
+
 ## v1.4 - 2026-12-16
 - Script file names now include the version, and each script prints its version when it runs.
 - First version published as a release zip.

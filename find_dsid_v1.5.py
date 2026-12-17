@@ -4,7 +4,7 @@
 MSD_FOLDER = r"C:\Users\Ayite\Downloads"
 # ===================================
 
-VERSION = "1.4"
+VERSION = "1.5"
 
 import os
 import re
