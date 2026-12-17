@@ -1,12 +1,15 @@
 """Replace the DSID in .msd files: one file, or every .msd in a folder and its subfolders.
 
-Saves a dated backup copy next to each .msd first, then updates the .msd itself.
-Backups made by this script are skipped.
+Copies each .msd to BACKUP_FOLDER first, then updates the .msd itself.
+Each run gets its own dated folder there, with the same subfolders and file names.
 """
 
 # ============ EDIT THESE ============
 # A folder (subfolders are included), or a single .msd file.
 MSD_PATH = r"C:\Users\Ayite\Downloads"
+
+# Where to save the backups. Created if it doesn't exist.
+BACKUP_FOLDER = r"C:\Users\Ayite\msd_backups"
 
 # Put the new DSID between the quotes.
 NEW_DSID = ""
@@ -27,12 +30,19 @@ import zipfile
 DSID = re.compile(rb'(DSID=)([^"\x5c;\s]*)', re.IGNORECASE)
 # 32 hex digits, with or without GUID dashes.
 VALID = re.compile(r"[0-9a-f]{32}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
-BACKUP = re.compile(r"_backup_[0-9]{8}_[0-9]{6}[.]msd$", re.IGNORECASE)
+# Backups that earlier versions of this script saved next to the .msd files.
+OLD_BACKUP = re.compile(r"_backup_[0-9]{8}_[0-9]{6}[.]msd$", re.IGNORECASE)
 
 
 def clean(value):
     value = value.strip()
     return value[5:] if value.upper().startswith("DSID=") else value
+
+
+def is_inside(path, folder):
+    """True if path is the folder itself or anywhere under it."""
+    path, folder = (os.path.normcase(os.path.realpath(p)) for p in (path, folder))
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
 
 
 def find_msd_files(path, problems):
@@ -43,9 +53,11 @@ def find_msd_files(path, problems):
         problems.append("{}: {}".format(error.filename, error.strerror))
 
     paths = []
-    for current, _, names in os.walk(path, onerror=skipped):
+    for current, folders, names in os.walk(path, onerror=skipped):
+        # Never go into the backup folder.
+        folders[:] = [f for f in folders if not is_inside(os.path.join(current, f), BACKUP_FOLDER)]
         paths.extend(os.path.join(current, n) for n in names
-                     if n.lower().endswith(".msd") and not BACKUP.search(n))
+                     if n.lower().endswith(".msd") and not OLD_BACKUP.search(n))
     return sorted(paths, key=str.lower)
 
 
@@ -64,8 +76,8 @@ def dsids_in(path):
             for m in DSID.finditer(data)}
 
 
-def update_file(path, new, old):
-    """Back up and update one .msd. Returns (backup path, [(json name, old value)])."""
+def update_file(path, backup, new, old):
+    """Back up and update one .msd. Returns [(json name, old value)]."""
     changes = []
     updated = []
     for info, data in read_entries(path):
@@ -79,11 +91,11 @@ def update_file(path, new, old):
             data = DSID.sub(replace, data)
         updated.append((info, data))
     if not changes:
-        return None, changes
+        return changes
 
-    backup = os.path.splitext(path)[0] + time.strftime("_backup_%Y%m%d_%H%M%S") + ".msd"
     if os.path.exists(backup):
         raise OSError("backup already exists: " + backup)
+    os.makedirs(os.path.dirname(backup), exist_ok=True)
     shutil.copy2(path, backup)
 
     # Build the new file separately, then swap it in, so a failure
@@ -98,7 +110,7 @@ def update_file(path, new, old):
         if os.path.exists(temp):
             os.remove(temp)
         raise
-    return backup, changes
+    return changes
 
 
 def main():
@@ -113,6 +125,17 @@ def main():
         return
     if not os.path.exists(MSD_PATH):
         print("ERROR: file or folder not found: " + MSD_PATH)
+        return
+    if not os.path.isabs(BACKUP_FOLDER):
+        print("ERROR: enter a full path for BACKUP_FOLDER at the top of this script.")
+        return
+    if is_inside(MSD_PATH, BACKUP_FOLDER):
+        print("ERROR: MSD_PATH is inside BACKUP_FOLDER. Choose a different BACKUP_FOLDER.")
+        return
+    try:
+        os.makedirs(BACKUP_FOLDER, exist_ok=True)
+    except OSError as e:
+        print("ERROR: could not create BACKUP_FOLDER. Nothing was changed. ({})".format(e))
         return
 
     # Look at every file before changing any of them.
@@ -147,11 +170,14 @@ def main():
                 print("        " + path)
     else:
         files_changed = values_changed = 0
+        root = MSD_PATH if os.path.isdir(MSD_PATH) else os.path.dirname(MSD_PATH)
+        run_folder = os.path.join(BACKUP_FOLDER, time.strftime("%Y%m%d_%H%M%S"))
         for path in readable:
+            backup = os.path.join(run_folder, os.path.relpath(path, root or "."))
             try:
-                backup, changes = update_file(path, new, old)
+                changes = update_file(path, backup, new, old)
             except Exception as e:
-                problems.append("{}: NOT changed. Is it open in another program? ({})".format(path, e))
+                problems.append("{}: NOT changed. It may be open in another program. ({})".format(path, e))
                 continue
             if not changes:
                 continue

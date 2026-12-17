@@ -10,11 +10,11 @@ Two Python scripts for the DSID (data store ID) values in ArcGIS `.msd` files. S
 ## How to use
 
 1. Open the script in IDLE or Notepad.
-2. Edit the settings at the top: `MSD_FOLDER` in `find_dsid.py`, or `MSD_PATH` and `NEW_DSID` in `update_dsid.py`.
+2. Edit the settings at the top: `MSD_FOLDER` in `find_dsid.py`, or `MSD_PATH`, `BACKUP_FOLDER` and `NEW_DSID` in `update_dsid.py`.
 3. Save, then press F5 in IDLE or double-click the script.
 
-Backups are saved next to the `.msd` as `<name>_backup_<date>_<time>.msd`.
-To undo an update, delete the updated `.msd` and rename the backup to the original name.
+Backups are saved in `BACKUP_FOLDER`. Each run gets its own `<date>_<time>` folder, with the same subfolders and file names as the originals.
+To undo an update, copy the files from that folder back over the updated ones.
 
 If the files use several different DSIDs, nothing is changed until you set `OLD_DSID` to the one to replace, or to `"ALL"`.
-Backups made by the script are never updated.
+Files in `BACKUP_FOLDER` are never updated.
