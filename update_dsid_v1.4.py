@@ -19,6 +19,8 @@ NEW_DSID = ""
 OLD_DSID = ""
 # ====================================
 
+VERSION = "1.4"
+
 import os
 import re
 import shutil
@@ -114,6 +116,7 @@ def update_file(path, backup, new, old):
 
 
 def main():
+    print("update_dsid v" + VERSION)
     new = clean(NEW_DSID)
     old = clean(OLD_DSID).lower()
 

@@ -4,6 +4,8 @@
 MSD_FOLDER = r"C:\Users\Ayite\Downloads"
 # ===================================
 
+VERSION = "1.4"
+
 import os
 import re
 import sys
@@ -36,6 +38,7 @@ def read_dsids(path):
 
 
 def main():
+    print("find_dsid v" + VERSION)
     if not os.path.isdir(MSD_FOLDER):
         print("ERROR: folder not found: " + MSD_FOLDER)
         return
