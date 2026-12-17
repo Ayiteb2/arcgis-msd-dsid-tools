@@ -1,0 +1,7 @@
+# These can contain server names and connection details
+*.msd
+*.msd.tmp
+*.xlsx
+*.lst
+*.sde
+__pycache__/
